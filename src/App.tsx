@@ -1,10 +1,13 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { catalog, presets } from './data/catalog';
+import { catalog, presets, prizeRockets } from './data/catalog';
 import { stageDeltaV } from './physics/deltaV';
 import { addStage, blankRocket, setMission } from './physics/edit';
 import { goldenFor, scorecard } from './physics/golden';
 import { rollFaults } from './physics/faults';
 import { Detective } from './ui/detective/Detective';
+import { Quiz } from './ui/quiz/Quiz';
+import { loadQuiz, saveQuiz, type QuizSave } from './quiz/quiz';
+import { prizeForRocket, wonRocketIds } from './quiz/prizes';
 import type { FixResult } from './physics/fixes';
 import { flyMission } from './physics/mission';
 import type { RocketSpec } from './physics/types';
@@ -54,7 +57,7 @@ import { CallIt, LabNote } from './ui/LabNote';
 type Mode = 'roscoe' | 'engineer';
 type Phase = 'ready' | 'countdown' | 'flying' | 'raise' | 'moon' | 'planet' | 'reentry' | 'done';
 type Scene = 'flight' | 'raise' | 'moon' | 'planet' | 'reentry';
-type Screen = 'home' | 'map' | 'skills' | 'sandbox' | 'mission' | 'detective';
+type Screen = 'home' | 'map' | 'skills' | 'sandbox' | 'mission' | 'detective' | 'quiz';
 
 const NO_STATS: PlayStats = { usedSlow: false, chaos: false, saved: false };
 
@@ -192,7 +195,18 @@ export default function App() {
   const [myRockets, setMyRockets] = useState<RocketSpec[]>(loadMyRockets);
   // Easy starts "from scratch" with two stages, so the first rocket Roscoe builds can reach orbit.
   const blank = useMemo(() => (level === 'easy' ? addStage(blankRocket(), catalog) : blankRocket()), [level]);
-  const allRockets = useMemo(() => [blank, ...presets, ...myRockets], [blank, myRockets]);
+  // Space Quiz progress. Rockets won there join the Sandbox; the others show as locked.
+  const [quiz, setQuizState] = useState<QuizSave>(loadQuiz);
+  const setQuiz = (q: QuizSave) => {
+    setQuizState(q);
+    saveQuiz(q);
+  };
+  const wonRockets = useMemo(() => {
+    const ids = wonRocketIds(quiz);
+    return prizeRockets.filter((r) => ids.has(r.id));
+  }, [quiz]);
+  const lockedRockets = prizeRockets.filter((r) => !wonRockets.includes(r));
+  const allRockets = useMemo(() => [blank, ...presets, ...wonRockets, ...myRockets], [blank, wonRockets, myRockets]);
   const preset = allRockets.find((p) => p.id === presetId) ?? presets[0];
   const [spec, setSpec] = useState<RocketSpec>(preset);
   const [tab, setTab] = useState<Tab>('fly');
@@ -263,7 +277,7 @@ export default function App() {
   const mission = useMemo(() => flyMission(spec, catalog, { faults }), [spec, faults]);
   const record = mission.ascent;
   const deltaV = useMemo(() => stageDeltaV(spec, catalog), [spec]);
-  const thumbs = useMemo(() => Object.fromEntries(allRockets.map((p) => [p.id, buildVehicle(p, catalog)])), [allRockets]);
+  const thumbs = useMemo(() => Object.fromEntries([...allRockets, ...prizeRockets].map((p) => [p.id, buildVehicle(p, catalog)])), [allRockets]);
   const feedback = useMemo(() => missionFeedback(mission), [mission]);
   const lesson = useMemo(() => lessonFor(mission, spec), [mission, spec]);
   /** What goes wrong with the mission's starting rocket: the problem its hints are about. */
@@ -505,6 +519,15 @@ export default function App() {
     setPhase('ready');
   };
 
+  /** From the Space Quiz: open a prize rocket in the Sandbox, ready to launch. */
+  const flyPrize = (id: string) => {
+    setActive(null);
+    setScreen('sandbox');
+    choosePreset(id);
+    setTab('fly');
+    setPhase('ready');
+  };
+
   // Score the flight once it's over.
   useEffect(() => {
     if (!inMission || phase !== 'done' || outcome) return;
@@ -680,9 +703,11 @@ export default function App() {
         onSandbox={goSandbox}
         onSkills={() => setScreen('skills')}
         onDetective={() => setScreen('detective')}
+        onQuiz={() => setScreen('quiz')}
       />
     );
   if (screen === 'detective') return <Detective onHome={() => setScreen('home')} />;
+  if (screen === 'quiz') return <Quiz save={quiz} onSave={setQuiz} level={level} onHome={() => setScreen('home')} onFly={flyPrize} />;
   if (screen === 'map') return <MissionMap progress={progress} level={level} onPlay={startMission} onHome={() => setScreen('home')} />;
   if (screen === 'skills') return <SkillBook progress={progress} lab={lab} onBack={() => setScreen('home')} />;
 
@@ -796,9 +821,21 @@ export default function App() {
                   <b>Start from scratch</b>
                   <span className="muted">{roscoe ? 'Build your own!' : blank.description}</span>
                 </button>
-                {[...presets, ...myRockets].map((p, k) => (
+                {[...presets, ...wonRockets, ...myRockets].map((p, k) => (
                   <Fragment key={p.id}>
-                    {k === presets.length && <div className="pick-section">⭐ Your rockets</div>}
+                    {k === presets.length && (
+                      <>
+                        <div className="pick-section">🎁 Space Quiz prizes</div>
+                        {lockedRockets.map((r) => (
+                          <button key={r.id} className="pick-card locked" onClick={() => (setPicking(false), setScreen('quiz'))} title="Win it in the Space Quiz">
+                            <RocketThumb vehicle={thumbs[r.id]} height={110} />
+                            <b>🔒 {r.name}</b>
+                            <span className="muted">Space Quiz: {prizeForRocket(r.id)?.how.toLowerCase()}</span>
+                          </button>
+                        ))}
+                      </>
+                    )}
+                    {k === presets.length + wonRockets.length && myRockets.length > 0 && <div className="pick-section">⭐ Your rockets</div>}
                     <div className="pick-wrap">
                       <button
                         className={`pick-card ${p.id === presetId ? 'on' : ''}`}
@@ -901,7 +938,7 @@ export default function App() {
             </div>
           )}
           {roscoe && !inMission && (
-            <PartsBox key={level} spec={spec} setSpec={setSpec} rockets={[...presets.filter((p) => p.id !== 'a1-39-as-drawn'), ...myRockets]} startOpen={level !== 'easy'} />
+            <PartsBox key={level} spec={spec} setSpec={setSpec} rockets={[...presets.filter((p) => p.id !== 'a1-39-as-drawn'), ...wonRockets, ...myRockets]} startOpen={level !== 'easy'} />
           )}
           {inMission && (
             <MissionCard mission={active!} spec={spec} liftoffTWR={record.summary.liftoffTWR} best={levelStars[active!.id] ?? 0} lastTry={lastTry} />

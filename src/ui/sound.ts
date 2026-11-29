@@ -105,3 +105,33 @@ export function callOut(text: string) {
   u.pitch = 0.95;
   window.speechSynthesis.speak(u);
 }
+
+// ---------- Space Quiz sounds ----------
+
+/** Notes played one after another: [frequency in Hz, start in s, length in s]. */
+function notes(seq: [number, number, number][], type: OscillatorType = 'triangle', volume = 0.16) {
+  const a = audio();
+  if (!a) return;
+  const t = a.currentTime;
+  for (const [hz, at, len] of seq) {
+    const osc = a.createOscillator();
+    const gain = a.createGain();
+    osc.type = type;
+    osc.frequency.value = hz;
+    gain.gain.setValueAtTime(0, t + at);
+    gain.gain.linearRampToValueAtTime(volume, t + at + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + at + len);
+    osc.connect(gain).connect(a.destination);
+    osc.start(t + at);
+    osc.stop(t + at + len + 0.05);
+  }
+}
+
+/** A right answer: two bright notes going up. */
+export const chime = () => notes([[784, 0, 0.16], [1175, 0.11, 0.3]]);
+
+/** A wrong answer: one soft low note (never a harsh buzzer). */
+export const oops = () => notes([[220, 0, 0.3]], 'sine', 0.12);
+
+/** A prize: a little rising fanfare. */
+export const fanfare = () => notes([[523, 0, 0.18], [659, 0.14, 0.18], [784, 0.28, 0.18], [1047, 0.42, 0.5]]);

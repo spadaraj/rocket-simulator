@@ -1,0 +1,43 @@
+{
+  "id": "new-glenn",
+  "name": "New Glenn",
+  "description": "Blue Origin's giant: seven BE-4 engines burning methane, two hydrogen engines on top, and a 7 m wide nose with a 20 t satellite inside.",
+  "launchSite": "KSC",
+  "stages": [
+    {
+      "name": "First stage",
+      "color": "#f4f6fa",
+      "parts": [
+        { "part": "be-4", "count": 7 },
+        { "part": "new-glenn-s1-tank" },
+        { "part": "new-glenn-interstage", "color": "#1d4f91" }
+      ],
+      "recovery": "none"
+    },
+    {
+      "name": "Second stage",
+      "color": "#f4f6fa",
+      "parts": [
+        { "part": "be-3u", "count": 2 },
+        { "part": "new-glenn-s2-tank" }
+      ]
+    }
+  ],
+  "payload": {
+    "name": "Satellite in fairing",
+    "parts": [
+      { "part": "satellite-heavy" },
+      { "part": "fairing-7m", "color": "#f4f6fa" }
+    ]
+  },
+  "mission": {
+    "target": "orbit",
+    "targetOrbitAltitudeM": 250000,
+    "pitchKick": { "timeS": 16, "angleDeg": 0.75 }
+  },
+  "notes": [
+    "Named after John Glenn, the first American to orbit the Earth.",
+    "Blue Origin does not publish most of New Glenn's masses, so this rocket is a best estimate.",
+    "The real first stage lands on a ship at sea to fly again; here it is thrown away."
+  ]
+}

@@ -1,0 +1,154 @@
+// The Space Quiz: a well-formed question bank, rounds that can always be drawn, scoring,
+// and prizes that are won exactly when they should be (and whose rockets really fly).
+
+import { describe, expect, it } from 'vitest';
+import { catalog, presets, prizeRockets } from '../../data/catalog';
+import { flyMission } from '../../physics/mission';
+import { PRIZES, newlyWon, won, wonRocketIds } from '../prizes';
+import { QUESTIONS, type Question } from '../questions';
+import { LEVEL_MIX, ROUND, TRIPS, answered, emptyQuiz, finished, pickRound, questionId, quizStars, starsFor, wrongCount, type QuizSave } from '../quiz';
+
+const LEVELS = ['easy', 'medium', 'hard'] as const;
+
+/** A repeatable random number source. */
+function seeded(seed: number) {
+  let s = seed;
+  return () => ((s = (s * 1664525 + 1013904223) % 2 ** 32) / 2 ** 32);
+}
+
+describe('question bank', () => {
+  it('every question is complete, with four different answers', () => {
+    for (const q of QUESTIONS) {
+      expect(q.q.length, q.q).toBeGreaterThan(10);
+      expect(q.fact.length, q.q).toBeGreaterThan(20);
+      const answers = [q.right, ...q.wrong].map((a) => a.trim().toLowerCase());
+      expect(new Set(answers).size, q.q).toBe(4);
+      for (const a of answers) expect(a.length, q.q).toBeGreaterThan(0);
+    }
+  });
+
+  it('no question is asked twice', () => {
+    expect(new Set(QUESTIONS.map(questionId)).size).toBe(QUESTIONS.length);
+  });
+
+  it('every topic has enough questions at each level for any round', () => {
+    for (const t of TRIPS.filter((t) => t.id !== 'mix')) {
+      const mine = QUESTIONS.filter((q) => q.topic === t.id);
+      expect([1, 2, 3].map((l) => mine.filter((q) => q.level === l).length), t.id).toEqual([8, 7, 5]);
+    }
+  });
+
+  it('every level mix adds up to a round', () => {
+    for (const l of LEVELS) expect(LEVEL_MIX[l].reduce((a, b) => a + b)).toBe(ROUND);
+  });
+});
+
+describe('rounds', () => {
+  it('draws a full round of different questions for every trip and level', () => {
+    for (const t of TRIPS)
+      for (const l of LEVELS) {
+        const round = pickRound(t.id, l, new Set(), seeded(7));
+        expect(round.length, `${t.id} ${l}`).toBe(ROUND);
+        expect(new Set(round.map((a) => a.question.q)).size).toBe(ROUND);
+        for (const a of round) {
+          if (t.id !== 'mix') expect(a.question.topic).toBe(t.id);
+          expect(a.choices.length).toBe(1 + wrongCount(l));
+          expect(a.choices.filter((c) => c === a.question.right).length).toBe(1);
+        }
+        expect([1, 2, 3].map((lv) => round.filter((a) => a.question.level === lv).length)).toEqual(LEVEL_MIX[l]);
+      }
+  });
+
+  it('asks questions not yet answered right before ones already known', () => {
+    const level1 = QUESTIONS.filter((q) => q.topic === 'moon' && q.level === 1);
+    const known = new Set(level1.slice(0, 2).map(questionId));
+    for (let seed = 1; seed <= 20; seed++) {
+      const asked = pickRound('moon', 'easy', known, seeded(seed)).filter((a) => a.question.level === 1);
+      // Six of eight level-1 questions are asked, and six are new: none of the known two.
+      expect(asked.some((a) => known.has(questionId(a.question)))).toBe(false);
+    }
+  });
+
+  it('moves the right answer around', () => {
+    const places = new Set<number>();
+    for (let seed = 1; seed <= 30; seed++) for (const a of pickRound('planets', 'medium', new Set(), seeded(seed))) places.add(a.choices.indexOf(a.question.right));
+    expect(places.size).toBe(4);
+  });
+});
+
+describe('scoring', () => {
+  const q = QUESTIONS[0];
+  const run = (s: QuizSave, results: boolean[], from: Question[] = QUESTIONS) => results.reduce((acc, ok, k) => answered(acc, from[k], ok), s);
+
+  it('gives stars at 5, 7 and 8 right', () => {
+    expect([0, 4, 5, 6, 7, 8].map(starsFor)).toEqual([0, 0, 1, 1, 2, 3]);
+  });
+
+  it('a streak grows with right answers, resets on a wrong one, and remembers its best', () => {
+    const s = run(emptyQuiz(), [true, true, true, false, true]);
+    expect(s.streak).toBe(1);
+    expect(s.bestStreak).toBe(3);
+    expect(s.mastered.length).toBe(4);
+  });
+
+  it('remembers a question only once', () => {
+    const s = answered(answered(emptyQuiz(), q, true), q, true);
+    expect(s.mastered).toEqual([questionId(q)]);
+  });
+
+  it('keeps the best stars per trip and level', () => {
+    let s = finished(emptyQuiz(), 'moon', 'easy', 7);
+    s = finished(s, 'moon', 'easy', 5);
+    s = finished(s, 'moon', 'hard', 5);
+    s = finished(s, 'stars', 'medium', 8);
+    expect(s.levels.easy.moon).toBe(2);
+    expect(s.levels.hard.moon).toBe(1);
+    expect(quizStars(s)).toBe(5);
+    expect(s.rounds).toBe(4);
+  });
+});
+
+describe('prizes', () => {
+  const streak = (n: number) => QUESTIONS.slice(0, n).reduce((s, q) => answered(s, q, true), emptyQuiz());
+
+  it('nothing is won at the start', () => {
+    expect(PRIZES.filter((p) => won(emptyQuiz(), p))).toEqual([]);
+    expect(wonRocketIds(emptyQuiz()).size).toBe(0);
+  });
+
+  it('five in a row wins the Saturn IB, ten the New Glenn', () => {
+    expect([...wonRocketIds(streak(4))]).toEqual([]);
+    expect([...wonRocketIds(streak(5))]).toEqual(['saturn-ib']);
+    expect(newlyWon(streak(9), streak(10)).map((p) => p.id)).toEqual(['new-glenn']);
+  });
+
+  it('eight quiz stars win the Soyuz', () => {
+    let s = finished(finished(emptyQuiz(), 'moon', 'easy', 8), 'stars', 'easy', 8);
+    expect(wonRocketIds(s).has('soyuz')).toBe(false);
+    s = finished(s, 'planets', 'easy', 7);
+    expect(wonRocketIds(s).has('soyuz')).toBe(true);
+  });
+
+  it('every prize can be won, and every prize rocket has a prize', () => {
+    const everything: QuizSave = {
+      ...emptyQuiz(),
+      bestStreak: 99,
+      rounds: 99,
+      mastered: QUESTIONS.map(questionId),
+      levels: { easy: Object.fromEntries(TRIPS.map((t) => [t.id, 3])), medium: {}, hard: {} },
+    };
+    expect(PRIZES.filter((p) => !won(everything, p))).toEqual([]);
+    expect([...wonRocketIds(everything)].sort()).toEqual(prizeRockets.map((r) => r.id).sort());
+    expect(new Set(PRIZES.map((p) => p.id)).size).toBe(PRIZES.length);
+  });
+
+  it('prize rockets are new, and each one flies its whole mission', () => {
+    const taken = new Set(presets.map((p) => p.id));
+    for (const r of prizeRockets) {
+      expect(taken.has(r.id), r.id).toBe(false);
+      const m = flyMission(r, catalog);
+      expect(m.result.failure, r.id).toBeUndefined();
+      expect(m.ascent.outcome.orbit!.perigeeAltM, r.id).toBeGreaterThan(150e3);
+    }
+  });
+});

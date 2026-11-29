@@ -40,6 +40,7 @@ export function Home({
   onSandbox,
   onSkills,
   onDetective,
+  onQuiz,
   level,
   onLevel,
 }: {
@@ -50,6 +51,7 @@ export function Home({
   onSandbox: () => void;
   onSkills: () => void;
   onDetective: () => void;
+  onQuiz: () => void;
 }) {
   return (
     <div className="sq-screen sq-home">
@@ -69,10 +71,16 @@ export function Home({
           🛠️ Sandbox
           <small>Build and fly anything</small>
         </button>
-        <button className="sq-big" onClick={onDetective}>
-          🕵️ Crash Detective
-          <small>Find out why the rocket failed</small>
-        </button>
+        <div className="sq-home-pair">
+          <button className="sq-big" onClick={onDetective}>
+            <span>🕵️ Crash Detective</span>
+            <small>Find out why it failed</small>
+          </button>
+          <button className="sq-big" onClick={onQuiz}>
+            <span>🧠 Space Quiz</span>
+            <small>Win new rockets</small>
+          </button>
+        </div>
         <button className="sq-small" onClick={onSkills}>
           📖 Skill Book
         </button>

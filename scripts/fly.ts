@@ -1,9 +1,9 @@
 // Prints a flight report: npx vite-node scripts/fly.ts [presetId] [kickTime] [kickAngle]
-import { catalog, presets } from '../src/data/catalog';
+import { catalog, presets, prizeRockets } from '../src/data/catalog';
 import { simulate } from '../src/physics/simulate';
 
 const id = process.argv[2] ?? 'saturn-v';
-const base = presets.find((p) => p.id === id)!;
+const base = [...presets, ...prizeRockets].find((p) => p.id === id)!;
 const spec =
   process.argv[3] !== undefined
     ? { ...base, mission: { ...base.mission, pitchKick: { timeS: +process.argv[3], angleDeg: +process.argv[4] } } }

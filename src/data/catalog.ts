@@ -3,9 +3,12 @@ import partsJson from './parts.json';
 import a139 from './presets/a1-39.json';
 import falcon9 from './presets/falcon-9.json';
 import falconHeavy from './presets/falcon-heavy.json';
+import newGlenn from './presets/new-glenn.json';
+import saturnIb from './presets/saturn-ib.json';
 import saturnV from './presets/saturn-v.json';
 import shuttle from './presets/shuttle.json';
 import sls from './presets/sls.json';
+import soyuz from './presets/soyuz.json';
 import starship from './presets/starship.json';
 
 export const catalog: Catalog = Object.fromEntries(
@@ -32,3 +35,6 @@ export const presets: RocketSpec[] = [
   a139AsDrawn,
   ...[saturnV, falcon9, falconHeavy, shuttle, sls, starship].map((p) => p as unknown as RocketSpec),
 ];
+
+/** Rockets won in the Space Quiz (src/quiz/prizes.ts says how). They join the Sandbox once won. */
+export const prizeRockets: RocketSpec[] = [saturnIb, soyuz, newGlenn].map((p) => p as unknown as RocketSpec);
