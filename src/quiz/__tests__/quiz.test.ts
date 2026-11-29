@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { catalog, presets, prizeRockets } from '../../data/catalog';
 import { flyMission } from '../../physics/mission';
 import { PRIZES, newlyWon, won, wonRocketIds } from '../prizes';
+import sources from '../sources.json';
 import { QUESTIONS, type Question } from '../questions';
 import { LEVEL_MIX, ROUND, TRIPS, answered, emptyQuiz, finished, pickRound, questionId, quizStars, starsFor, wrongCount, type QuizSave } from '../quiz';
 
@@ -25,6 +26,18 @@ describe('question bank', () => {
       expect(new Set(answers).size, q.q).toBe(4);
       for (const a of answers) expect(a.length, q.q).toBeGreaterThan(0);
     }
+  });
+
+  it('every question names the page it was checked against', () => {
+    for (const q of QUESTIONS) {
+      expect(q.source?.url, q.q).toMatch(/^https:\/\/[^/]+\/.+/);
+      expect(q.source.title.length, q.q).toBeGreaterThan(3);
+    }
+  });
+
+  it('every source belongs to a question (the wording was not changed without re-checking)', () => {
+    const asked = new Set(QUESTIONS.map((q) => q.q));
+    for (const q of Object.keys(sources)) expect(asked.has(q), q).toBe(true);
   });
 
   it('no question is asked twice', () => {
