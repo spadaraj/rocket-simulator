@@ -23,6 +23,8 @@ export const TRIPS: Trip[] = [
   { id: 'planets', emoji: '🪐', title: 'Planets', blurb: 'Our solar system', goal: '🪐' },
   { id: 'explorers', emoji: '👩‍🚀', title: 'Space Explorers', blurb: 'Astronauts, rovers and telescopes', goal: '🛸' },
   { id: 'stars', emoji: '⭐', title: 'Stars and Beyond', blurb: 'The Sun, stars and galaxies', goal: '🌟' },
+  { id: 'canada', emoji: '🍁', title: 'Canada in Space', blurb: 'Canadarm, astronauts and Canadian firsts', goal: '🍁' },
+  { id: 'sim', emoji: '🧪', title: 'Flight School', blurb: 'Rocket science you can try in the simulator', goal: '🏁' },
   { id: 'mix', emoji: '🎲', title: 'Mix-Up', blurb: 'A bit of everything', goal: '🌌' },
 ];
 

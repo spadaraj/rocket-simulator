@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { catalog, presets, prizeRockets } from '../../data/catalog';
+import { MISSIONS } from '../../missions/missions';
 import { flyMission } from '../../physics/mission';
 import { PRIZES, newlyWon, won, wonRocketIds } from '../prizes';
 import sources from '../sources.json';
@@ -38,6 +39,16 @@ describe('question bank', () => {
   it('every source belongs to a question (the wording was not changed without re-checking)', () => {
     const asked = new Set(QUESTIONS.map((q) => q.q));
     for (const q of Object.keys(sources)) expect(asked.has(q), q).toBe(true);
+  });
+
+  it('Flight School questions have a Try it line that names real missions', () => {
+    const titles = new Set(MISSIONS.map((m) => m.title));
+    const school = QUESTIONS.filter((q) => q.topic === 'sim');
+    expect(school.length).toBeGreaterThanOrEqual(20);
+    for (const q of school) {
+      expect(q.tryIt, q.q).toBeTruthy();
+      for (const m of q.tryIt!.matchAll(/Mission '([^']+)'/g)) expect(titles.has(m[1]), `${m[1]} in: ${q.q}`).toBe(true);
+    }
   });
 
   it('no question is asked twice', () => {
