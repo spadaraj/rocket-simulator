@@ -208,7 +208,7 @@ function Round({ trip, save, onSave, level, onQuit, onDone }: RoundProps) {
     if (just.length) fanfare();
     else if (ok) chime();
     else oops();
-    if (save.voice) speak(`${ok ? CHEERS[i % CHEERS.length] : `The answer is: ${q.right}.`} ${q.fact}`);
+    if (save.voice) speak(`${ok ? CHEERS[i % CHEERS.length] : `The answer is: ${q.right}.`} ${q.fact}${q.tryIt ? ` Try it: ${q.tryIt}` : ''}`);
   };
 
   const next = () => {
@@ -305,6 +305,7 @@ function Round({ trip, save, onSave, level, onQuit, onDone }: RoundProps) {
               <div>
                 <b>{isRight ? `${CHEERS[i % CHEERS.length]} The rocket climbs! 🚀` : `Not this time. It’s: ${q.right}`}</b>
                 <p>💡 {q.fact}</p>
+                {q.tryIt && <p className="qz-try">🛠️ <b>Try it:</b> {q.tryIt}</p>}
                 {fresh.map((p) => (
                   <p key={p.id} className="qz-won-line">
                     🎁 You won {p.kind === 'rocket' ? `a new rocket: the ${p.title}` : `a badge: ${p.emoji} ${p.title}`}!

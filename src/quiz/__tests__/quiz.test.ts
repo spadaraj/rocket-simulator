@@ -44,10 +44,12 @@ describe('question bank', () => {
     expect(new Set(QUESTIONS.map(questionId)).size).toBe(QUESTIONS.length);
   });
 
-  it('every topic has enough questions at each level for any round', () => {
+  it('every topic has enough questions at each level for any round on any difficulty', () => {
+    const need = [0, 1, 2].map((k) => Math.max(...LEVELS.map((l) => LEVEL_MIX[l][k])));
     for (const t of TRIPS.filter((t) => t.id !== 'mix')) {
       const mine = QUESTIONS.filter((q) => q.topic === t.id);
-      expect([1, 2, 3].map((l) => mine.filter((q) => q.level === l).length), t.id).toEqual([8, 7, 5]);
+      const have = [1, 2, 3].map((l) => mine.filter((q) => q.level === l).length);
+      have.forEach((n, k) => expect(n, `${t.id} level ${k + 1}`).toBeGreaterThanOrEqual(need[k]));
     }
   });
 

@@ -7,10 +7,6 @@
   "url": "https://www.nasa.gov/wp-content/uploads/static/history/SP-4029/Apollo_18-11_Launch_Vehicle-Spacecraft_Key_Facts.htm",
   "title": "NASA Apollo launch vehicle key facts"
  },
- "What shoots out of the bottom of a rocket engine?": {
-  "url": "https://www.nasa.gov/stem-content/how-do-rockets-work/",
-  "title": "NASA how rockets work"
- },
  "What is the pointy top of a rocket called?": {
   "url": "https://www.grc.nasa.gov/www/k-12/rocket/rktparts.html",
   "title": "NASA Glenn: parts of a rocket (nose cone)"
@@ -26,10 +22,6 @@
  "What special trick can a Falcon 9 booster do after launch?": {
   "url": "https://www.spacex.com/vehicles/falcon-9/",
   "title": "SpaceX Falcon 9"
- },
- "Where does a rocket stand just before it launches?": {
-  "url": "https://www.nasa.gov/reference/glossary/",
-  "title": "NASA glossary (launch pad)"
  },
  "How many giant F-1 engines are on the bottom of a Saturn V?": {
   "url": "https://si.edu/object/rocket-engine-liquid-fuel-f-1%3Anasm_A19700271000",
@@ -478,5 +470,9 @@
  "Which star looks brightest in the night sky?": {
   "url": "https://www.space.com/23286-brightest-stars-night-sky.html",
   "title": "Space.com: brightest stars in the sky"
+ },
+ "What do a rocket’s engines throw out of their nozzles to create thrust?": {
+  "url": "https://www.nasa.gov/stem-content/how-do-rockets-work/",
+  "title": "NASA: How do rockets work?"
  }
 }

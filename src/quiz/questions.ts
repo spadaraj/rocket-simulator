@@ -20,6 +20,8 @@ export interface Question {
   right: string;
   wrong: [string, string, string];
   fact: string;
+  /** Simulator questions: one sentence on what to try in the Sandbox or which mission shows the idea. */
+  tryIt?: string;
   /** Where the answer and the fact were checked (see sources.json and CHECKED). */
   source: Source;
 }
@@ -31,22 +33,21 @@ export const CHECKED = '2026-11-29';
 
 const SOURCES = sources as Record<string, Source | null>;
 
-type Row = [q: string, right: string, wrong: [string, string, string], fact: string];
+type Row = [q: string, right: string, wrong: [string, string, string], fact: string, tryIt?: string];
 
 const topic = (id: TopicId, l1: Row[], l2: Row[], l3: Row[]): Question[] =>
-  [l1, l2, l3].flatMap((rows, k) => rows.map(([q, right, wrong, fact]) => ({ topic: id, level: (k + 1) as 1 | 2 | 3, q, right, wrong, fact, source: SOURCES[q] as Source })));
+  [l1, l2, l3].flatMap((rows, k) => rows.map(([q, right, wrong, fact, tryIt]) => ({ topic: id, level: (k + 1) as 1 | 2 | 3, q, right, wrong, fact, ...(tryIt ? { tryIt } : {}), source: SOURCES[q] as Source })));
 
 const ROCKETS = topic(
   'rockets',
   [
     ['What do we call the moment a rocket leaves the pad?', 'Liftoff', ['Splashdown', 'Docking', 'Touchdown'], 'Liftoff is when the engines push harder than the rocket weighs, and it starts to rise.'],
     ['Which rocket carried the first astronauts to the Moon?', 'Saturn V', ['Space Shuttle', 'Falcon 9', 'Soyuz'], 'The Saturn V was about 110 metres tall: taller than a 30-storey building.'],
-    ['What shoots out of the bottom of a rocket engine?', 'Very hot gas', ['Cold water', 'Sand', 'Bubbles'], 'The engine throws hot gas down very fast, and that pushes the rocket up.'],
+    ['What do a rocket’s engines throw out of their nozzles to create thrust?', 'Exhaust gas moving at several kilometres per second', ['Air scooped in from the front and squeezed', 'A jet of liquid fuel that never burns', 'Pressurised helium from the tanks'], 'A rocket pushes itself forward by throwing mass backward as fast as it can. Chemical rocket exhaust leaves the nozzle at roughly 3 to 4.5 kilometres per second, and the faster it goes, the more push every kilogram of fuel gives.'],
     ['What is the pointy top of a rocket called?', 'The nose cone', ['The launch pad', 'The tail fin', 'The engine bell'], 'A pointy nose helps the rocket slip through the air.'],
     ['Which spaceship had wings and landed on a runway like a glider?', 'The Space Shuttle', ['The Saturn V', 'The Soyuz', 'The Falcon 9'], 'The Space Shuttle flew 135 missions between 1981 and 2011.'],
     ['There is no air in space. So what does a rocket bring along to burn its fuel?', 'Its own oxygen', ['A giant fan', 'Extra wings', 'A very long hose'], 'Fire needs oxygen. Rockets carry it as a super-cold liquid called liquid oxygen.'],
     ['What special trick can a Falcon 9 booster do after launch?', 'Fly back and land standing up', ['Turn into a plane', 'Stay in space forever', 'Split into two rockets'], 'Landing the booster means it can fly again instead of being thrown away.'],
-    ['Where does a rocket stand just before it launches?', 'On the launch pad', ['In a swimming pool', 'In a garage', 'On a mountain top'], 'A launch pad has a strong tower, fuel pipes and a trench to carry the flames away.'],
   ],
   [
     ['How many giant F-1 engines are on the bottom of a Saturn V?', '5', ['3', '9', '1'], 'Together the five F-1 engines made about 7.5 million pounds of push at liftoff. Each one was as tall as a small house.'],
