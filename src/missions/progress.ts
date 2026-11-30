@@ -46,7 +46,8 @@ export function withStars(p: Progress, missionId: string, level: Level, earned: 
 
 /** The first mission with no stars yet: where Roscoe probably left off. */
 export function upNext(p: Progress): number {
-  const i = MISSIONS.findIndex((m) => !(p.stars[m.id] ?? 0));
+  // Bonus missions are never "up next": they open when the player wins them in the Space Quiz.
+  const i = MISSIONS.findIndex((m) => !m.unlock && !(p.stars[m.id] ?? 0));
   return i < 0 ? -1 : i;
 }
 
