@@ -3,7 +3,7 @@
 // Each mission teaches one idea and unlocks the controls it needs. Some start with a
 // rocket that fails on purpose, so the failure card can teach the fix.
 
-import { catalog, presets } from '../data/catalog';
+import { catalog, presets, prizeRockets } from '../data/catalog';
 import {
   addStage,
   blankRocket,
@@ -12,6 +12,7 @@ import {
   setMission,
   setName,
   setPayloadSlot,
+  setBoosters,
   setRecovery,
   setTank,
 } from '../physics/edit';
@@ -25,6 +26,8 @@ export const CHAPTERS: Chapter[] = [
   { n: 3, title: 'The Moon', rank: 'Commander' },
   { n: 4, title: 'Inner Planets', rank: 'Moon Walker' },
   { n: 5, title: 'The Asteroid Belt', rank: 'Planet Hunter' },
+  /** Bonus missions, unlocked by winning prizes in the Space Quiz. They never count toward rank. */
+  { n: 6, title: 'Quiz Challenge', rank: 'Quiz Champion' },
 ];
 
 /** Rank earned by finishing each chapter (the first is where you start). */
@@ -38,6 +41,9 @@ function trainer(): RocketSpec {
 }
 
 const preset = (id: string): RocketSpec => structuredClone(presets.find((p) => p.id === id)!);
+
+/** A rocket won in the Space Quiz. */
+const prize = (id: string): RocketSpec => structuredClone(prizeRockets.find((p) => p.id === id)!);
 
 /** Saturn V with the lander left at home. */
 const saturnNoLander = () => setPayloadSlot(preset('saturn-v'), 'lander', null);
@@ -61,6 +67,11 @@ const trip = (s: RocketSpec, destination: Destination, arrival: Arrival, launchO
 
 /** The trainer as a probe launcher: a probe under the nose cover instead of the capsule. */
 const probeTrainer = (probe: string) => setName(setPayloadSlot(setPayloadSlot(clearTop(trainer()), 'cargo', probe), 'fairing', 'fairing-5m'), 'Space Q Probe Launcher');
+
+/** The Falcon 9 carrying a little satellite and nothing else (it keeps its booster landing). */
+function alouetteLauncher(): RocketSpec {
+  return setPayloadSlot(clearTop(preset('falcon-9')), 'cargo', 'satellite-small');
+}
 
 /** Falcon Heavy with something else under the nose cover. */
 const heavyWith = (slot: 'cargo' | 'lander', part: string) => setPayloadSlot(clearTop(preset('falcon-heavy')), slot, part);
@@ -828,6 +839,122 @@ export const MISSIONS: Mission[] = [
     hintControl: 'payload',
     debrief: 'Sample delivered! A piece of the belt is in the Space Q lab. Coming home took just as much push as going out.',
     solve: (s) => setPayloadSlot(s, 'cargo', 'sample-probe'),
+  },
+
+  // ---------------- Quiz Challenge: unlocked by prizes from the Space Quiz ----------------
+  {
+    id: 'apollo-7',
+    chapter: 6,
+    kind: 'history',
+    title: 'Apollo 7',
+    unlock: 'saturn-ib',
+    real: 'Apollo 7, 1968: the first Apollo flight with astronauts on board',
+    patch: '🛰️',
+    briefing: [
+      'You won the Saturn IB! In October 1968 it carried the first Apollo astronauts into orbit, for almost eleven days of tests.',
+      'In our game, the Chief Engineer packed the big service module with fuel for a Moon trip. This flight only goes around the Earth.',
+      'Launch it and see what happens. Then find what to swap.',
+    ],
+    goalText: 'Reach orbit and bring the crew home',
+    rocket: () => setName(setPayloadSlot(prize('saturn-ib'), 'service', 'apollo-sm'), 'Saturn IB with the Moon service module'),
+    goal: (c) => orbit(c.m) && crewHome(c.m),
+    stars: [
+      { text: 'Orbit at 250 km or higher', check: (c) => orbit(c.m) && crewHome(c.m) && (c.m.ascent.outcome.orbit?.perigeeAltM ?? 0) >= 240e3 },
+      { text: 'Splash down slower than 9 m/s', check: (c) => crewHome(c.m) && (c.m.reentry?.splashSpeedMS ?? 99) < 9 },
+    ],
+    checks: [crewOnTop],
+    unlocks: [],
+    skill: 'rightSize',
+    flightLines: { orbit: 'Orbit! Apollo 7 is circling the Earth.' },
+    hints: ['It ran out of fuel before it was fast enough. Is everything on top needed for this trip?', 'In Build, swap the Service module for the lighter Earth-orbit one.'],
+    hintControl: 'payload',
+    debrief: 'Apollo 7 tested the spacecraft for almost eleven days, so Apollo 8 could go on to fly around the Moon. Carrying only what the trip needs got the Saturn IB to orbit.',
+    solve: (s) => setPayloadSlot(s, 'service', 'apollo-sm-orbit'),
+  },
+  {
+    id: 'soyuz-crew',
+    chapter: 6,
+    kind: 'history',
+    title: 'Soyuz',
+    unlock: 'soyuz',
+    real: 'Soyuz: a rocket that has carried crews to space for decades',
+    patch: '👩‍🚀',
+    briefing: [
+      'You won the Soyuz rocket! Crews have flown to space on Soyuz rockets for decades.',
+      'Look at it: a core stage in the middle, with strap-on boosters around it. The Chief Engineer only bolted on two.',
+      'Can it get the crew to orbit and home?',
+    ],
+    goalText: 'Reach orbit and bring the crew home',
+    rocket: () => setName(setBoosters(prize('soyuz'), 'soyuz-booster', 2), 'Soyuz with two boosters'),
+    goal: (c) => orbit(c.m) && crewHome(c.m),
+    stars: [
+      { text: 'Orbit at 300 km or higher', check: (c) => orbit(c.m) && crewHome(c.m) && (c.m.ascent.outcome.orbit?.perigeeAltM ?? 0) >= 280e3 },
+      { text: 'Still have 200 m/s of push left in orbit', check: (c) => orbit(c.m) && crewHome(c.m) && c.m.ascent.outcome.remainingDeltaVMS >= 200 },
+    ],
+    checks: [crewOnTop],
+    unlocks: [],
+    skill: 'strapOns',
+    flightLines: { boosterSeparation: 'Boosters away! They did their job and drop off.' },
+    hints: ['It couldn’t push hard enough to get up. The boosters give the extra push at the start.', 'In Build, add boosters until there are four.'],
+    hintControl: 'boosters',
+    debrief: 'Four boosters and up it goes! They add push for the heavy start, then drop away when they run out.',
+    solve: (s) => setBoosters(s, 'soyuz-booster', 4),
+  },
+  {
+    id: 'heavy-lift',
+    chapter: 6,
+    kind: 'spaceq',
+    title: 'Heavy Lift',
+    unlock: 'new-glenn',
+    patch: '🏗️',
+    briefing: [
+      'You won New Glenn! At liftoff this giant weighs well over a thousand tonnes.',
+      'The Chief Engineer only put five engines on the bottom. The bigger the rocket, the more push it needs just to get off the ground.',
+      'Launch it, then work out how many engines it needs.',
+    ],
+    goalText: 'Lift the 20-tonne satellite to orbit',
+    rocket: () => setName(setEngineCount(prize('new-glenn'), catalog, 0, 5), 'New Glenn with five engines'),
+    goal: (c) => orbit(c.m),
+    stars: [
+      { text: 'Orbit at 600 km or higher', check: (c) => orbit(c.m) && (c.m.ascent.outcome.orbit?.perigeeAltM ?? 0) >= 580e3 },
+      { text: 'Win with Chaos Mode on 🎲', check: (c) => orbit(c.m) && c.stats.chaos },
+    ],
+    unlocks: [],
+    skill: 'bigRocket',
+    flightLines: { liftoff: 'Liftoff! All that push beats all that weight.' },
+    hints: ['The rocket didn’t move. Push has to beat weight, and this rocket weighs a LOT.', 'In Build, add engines to the bottom stage until the push is bigger than the weight.'],
+    hintControl: 'engines',
+    debrief: 'Seven engines, and up it goes! The heavier the rocket, the more push it needs just to leave the ground.',
+    solve: (s) => setEngineCount(s, catalog, 0, 7),
+  },
+  {
+    id: 'alouette-1',
+    chapter: 6,
+    kind: 'history',
+    title: 'Alouette-1',
+    unlock: 'ace-canada',
+    real: 'Alouette-1, 1962: Canada’s first satellite',
+    patch: '🍁',
+    briefing: [
+      'You are a Canada in Space Ace! In 1962 Canada launched its first satellite, Alouette-1, to study the top of the air from high above.',
+      'It flew about 1,000 km up: much higher than the Space Station.',
+      'Space Q lends you a Falcon 9. But its booster is saving fuel to land, and the satellite needs that fuel to climb.',
+    ],
+    goalText: 'Put the satellite in an orbit about 1,000 km up',
+    rocket: () => setName(setMission(alouetteLauncher(), { targetOrbitAltitudeM: 1000e3 }), 'Falcon 9 Alouette Launcher'),
+    goal: (c) => orbit(c.m) && (c.m.ascent.outcome.orbit?.perigeeAltM ?? 0) >= 950e3,
+    stars: [
+      { text: 'Protect it with a nose cover', check: (c) => orbit(c.m) && !!payloadSlot(c.spec, 'fairing') && (c.m.ascent.outcome.orbit?.perigeeAltM ?? 0) >= 950e3 },
+      { text: 'Orbit at 1,100 km or higher', check: (c) => orbit(c.m) && (c.m.ascent.outcome.orbit?.perigeeAltM ?? 0) >= 1080e3 },
+    ],
+    checks: [{ text: '🛰️ A satellite on top', ok: (s) => !!payloadSlot(s, 'cargo')?.startsWith('satellite') }],
+    unlocks: [],
+    skill: 'reuseCosts',
+    flightLines: { orbit: 'Orbit! Alouette-1 is listening to the top of the air.' },
+    hints: ['It ran out of fuel on the way up. The booster is saving fuel to land.', 'In Build, turn off “Land it”, so all the fuel goes to the satellite.'],
+    hintControl: 'landIt',
+    debrief: 'Alouette-1 was built to work for one year and kept going for about ten! Skipping the landing put the satellite much higher.',
+    solve: (s) => setRecovery(s, 0, 'none'),
   },
 ];
 

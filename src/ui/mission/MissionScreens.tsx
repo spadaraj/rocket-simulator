@@ -8,6 +8,9 @@ import { CHAPTERS, MISSIONS } from '../../missions/missions';
 import { learnedSkills, rank, totalStars, upNext, type Progress } from '../../missions/progress';
 import { SKILLS, type SkillId } from '../../missions/skills';
 import type { Mission } from '../../missions/types';
+import type { QuizSave } from '../../quiz/quiz';
+import { missionLabel, missionLock } from '../../quiz/unlocks';
+import { Meter } from '../quiz/Meter';
 import { canSpeak, speak } from '../speech';
 import { Did, Roscoe, Scientist } from './Characters';
 
@@ -101,7 +104,21 @@ export function Home({
 
 // ---------- Mission map ----------
 
-export function MissionMap({ progress, level, onPlay, onHome }: { progress: Progress; level: Level; onPlay: (m: Mission) => void; onHome: () => void }) {
+export function MissionMap({
+  progress,
+  level,
+  quiz,
+  onPlay,
+  onQuiz,
+  onHome,
+}: {
+  progress: Progress;
+  level: Level;
+  quiz: QuizSave;
+  onPlay: (m: Mission) => void;
+  onQuiz: () => void;
+  onHome: () => void;
+}) {
   const lv = LEVELS.find((l) => l.id === level)!;
   const next = upNext(progress);
   return (
@@ -117,16 +134,28 @@ export function MissionMap({ progress, level, onPlay, onHome }: { progress: Prog
       </div>
       {CHAPTERS.map((ch) => (
         <section key={ch.n} className="sq-chapter">
-          <h2>
-            Chapter {ch.n}: {ch.title}
-          </h2>
+          <h2>{ch.n === 6 ? '🎁 Quiz Challenge' : `Chapter ${ch.n}: ${ch.title}`}</h2>
+          {ch.n === 6 && <p className="sq-chapter-note">Win these in the Space Quiz. Each one flies a rocket you won.</p>}
           <div className="sq-tiles">
             {MISSIONS.filter((m) => m.chapter === ch.n).map((m) => {
               const i = MISSIONS.indexOf(m);
               const stars = progress.levels[level][m.id] ?? 0;
+              const lock = missionLock(m, quiz);
+              if (lock.locked)
+                return (
+                  <button key={m.id} className="sq-tile locked" onClick={onQuiz} aria-label={`${m.title}, locked. ${lock.how} in the Space Quiz.`}>
+                    <span className="sq-tile-lock" aria-hidden="true">
+                      🔒
+                    </span>
+                    <span className="sq-patch">{m.patch}</span>
+                    <b>{m.title}</b>
+                    <span className="sq-kind">{lock.how}</span>
+                    <Meter have={lock.have} goal={lock.goal} />
+                  </button>
+                );
               return (
                 <button key={m.id} className={`sq-tile ${progress.stars[m.id] ? 'done' : ''} ${i === next ? 'next' : ''}`} onClick={() => onPlay(m)}>
-                  <span className="sq-tile-n">{i + 1}</span>
+                  <span className="sq-tile-n">{m.unlock ? '🎁' : i + 1}</span>
                   {i === next && <span className="sq-tile-next">▶ Up next</span>}
                   <span className="sq-patch">{m.patch}</span>
                   <b>{m.title}</b>
@@ -156,7 +185,7 @@ export function Briefing({ mission, best, onGo, onBack }: { mission: Mission; be
           <div>
             <div className="sq-kind">{mission.kind === 'history' ? '📜 History sim' : '⭐ Space Q mission'}</div>
             <h2>
-              Mission {MISSIONS.indexOf(mission) + 1}: {mission.title}
+              {missionLabel(mission)}: {mission.title}
             </h2>
             {mission.real && <div className="sq-real">{mission.real}</div>}
           </div>

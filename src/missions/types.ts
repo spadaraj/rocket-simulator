@@ -54,6 +54,8 @@ export interface Mission {
   /** History sims re-fly real missions; Space Q missions are Roscoe's own. */
   kind: 'history' | 'spaceq';
   title: string;
+  /** Bonus missions: the Space Quiz prize that unlocks this mission (a prize id from src/quiz/prizes.ts). */
+  unlock?: string;
   /** For history sims: the real mission and year. */
   real?: string;
   patch: string;

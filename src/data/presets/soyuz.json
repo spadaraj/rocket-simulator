@@ -1,7 +1,7 @@
 {
   "id": "soyuz",
   "name": "Soyuz",
-  "description": "The rocket that has carried more people to space than any other: four strap-on boosters around a core, then a small third stage and a three-seat Soyuz spacecraft.",
+  "description": "The rocket that has carried crews to space for more than fifty years: four strap-on boosters around a core, then a small third stage and a three-seat Soyuz spacecraft.",
   "launchSite": "KSC",
   "stages": [
     {
@@ -37,7 +37,7 @@
     "pitchKick": { "timeS": 10, "angleDeg": 3 }
   },
   "notes": [
-    "Russians call the boosters and core the first and second stages, because they all light on the pad together.",
-    "The real Soyuz launches from Baikonur in Kazakhstan; the sim flies it from Florida like the other rockets."
+    "Russians call the four boosters the first stage and the core the second stage, even though they all light on the pad together.",
+    "Crewed Soyuz flights launch from Baikonur in Kazakhstan; the sim flies it from Florida like the other rockets."
   ]
 }

@@ -34,11 +34,14 @@ export const PRIZES: Prize[] = [
 
 export const won = (s: QuizSave, p: Prize) => p.have(s) >= p.goal;
 
+/** Rockets and bonus missions open when they are won, or when a grown-up unlocked everything. */
+export const unlocked = (s: QuizSave, p: Prize) => s.unlockAll || won(s, p);
+
 /** Prizes won between two saves: what an answer or a finished round just unlocked. */
 export const newlyWon = (before: QuizSave, after: QuizSave): Prize[] => PRIZES.filter((p) => !won(before, p) && won(after, p));
 
 /** Ids of the prize rockets won so far. */
-export const wonRocketIds = (s: QuizSave): Set<string> => new Set(PRIZES.filter((p) => p.rocketId && won(s, p)).map((p) => p.rocketId!));
+export const wonRocketIds = (s: QuizSave): Set<string> => new Set(PRIZES.filter((p) => p.rocketId && unlocked(s, p)).map((p) => p.rocketId!));
 
 /** The prize that unlocks a rocket (for the "how to win it" line on a locked rocket). */
 export const prizeForRocket = (rocketId: string) => PRIZES.find((p) => p.rocketId === rocketId);

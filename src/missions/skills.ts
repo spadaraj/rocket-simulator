@@ -29,7 +29,11 @@ export type SkillId =
   | 'sunward'
   | 'belt'
   | 'ion'
-  | 'sampleReturn';
+  | 'sampleReturn'
+  | 'rightSize'
+  | 'strapOns'
+  | 'bigRocket'
+  | 'reuseCosts';
 
 export interface Skill {
   id: SkillId;
@@ -207,5 +211,29 @@ export const SKILLS: Record<SkillId, Skill> = {
     emoji: '🧪',
     title: 'Coming home takes fuel too',
     text: "Going out is only half the trip. To bring a sample home you need just as much push again for the way back, and a little capsule with a heat shield to drop it through Earth's air.",
+  },
+  rightSize: {
+    id: 'rightSize',
+    emoji: '⚖️',
+    title: 'Carry only what the trip needs',
+    text: 'Everything on top has to be lifted all the way up. A lighter load on top lets the Saturn IB reach orbit with fuel to spare.',
+  },
+  strapOns: {
+    id: 'strapOns',
+    emoji: '🧷',
+    title: 'Strap-on boosters add push',
+    text: 'Boosters bolt to the side of a rocket and light together on the pad. They give extra push for the heavy start, then drop away when they run out, so the core never carries their weight.',
+  },
+  bigRocket: {
+    id: 'bigRocket',
+    emoji: '🏗️',
+    title: 'Big rockets need lots of engines',
+    text: 'The heavier the rocket, the more push it needs just to leave the ground. A giant like New Glenn needs seven big engines, where a little trainer lifts off with three.',
+  },
+  reuseCosts: {
+    id: 'reuseCosts',
+    emoji: '♻️',
+    title: 'Landing costs height',
+    text: 'A booster that lands has to save fuel for braking. That fuel cannot push the satellite, so it cannot go as high. Throw the booster away and the same rocket reaches a much higher orbit.',
   },
 };

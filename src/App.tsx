@@ -8,6 +8,7 @@ import { Detective } from './ui/detective/Detective';
 import { Quiz } from './ui/quiz/Quiz';
 import { loadQuiz, saveQuiz, type QuizSave } from './quiz/quiz';
 import { prizeForRocket, wonRocketIds } from './quiz/prizes';
+import { missionLabel, nextOpenMission } from './quiz/unlocks';
 import type { FixResult } from './physics/fixes';
 import { flyMission } from './physics/mission';
 import type { RocketSpec } from './physics/types';
@@ -40,7 +41,6 @@ import { walkthroughSteps } from './missions/walkthrough';
 import { SKILLS } from './missions/skills';
 import { CONTROL_INFO } from './missions/controlInfo';
 import { introSteps } from './missions/intro';
-import { MISSIONS } from './missions/missions';
 import { loadProgress, saveProgress, withStars, type Progress } from './missions/progress';
 import { CARE_FAILURES, caredFor, loadLevel, saveLevel, visibleControls, visibleSlots, watchEndS, type Level } from './missions/level';
 import { Clue, clueText, type PlanState } from './ui/mission/Clue';
@@ -505,7 +505,7 @@ export default function App() {
     pb.seek(0);
     setPhase('ready');
   };
-  const nextMission = active ? MISSIONS[MISSIONS.indexOf(active) + 1] : undefined;
+  const nextMission = active ? nextOpenMission(active, quiz) : undefined;
   const leaveMission = () => {
     pb.pause();
     setShowMe(null);
@@ -707,8 +707,8 @@ export default function App() {
       />
     );
   if (screen === 'detective') return <Detective onHome={() => setScreen('home')} />;
-  if (screen === 'quiz') return <Quiz save={quiz} onSave={setQuiz} level={level} onHome={() => setScreen('home')} onFly={flyPrize} />;
-  if (screen === 'map') return <MissionMap progress={progress} level={level} onPlay={startMission} onHome={() => setScreen('home')} />;
+  if (screen === 'quiz') return <Quiz save={quiz} onSave={setQuiz} level={level} onHome={() => setScreen('home')} onFly={flyPrize} onMission={startMission} />;
+  if (screen === 'map') return <MissionMap progress={progress} level={level} quiz={quiz} onPlay={startMission} onQuiz={() => setScreen('quiz')} onHome={() => setScreen('home')} />;
   if (screen === 'skills') return <SkillBook progress={progress} lab={lab} onBack={() => setScreen('home')} />;
 
 
@@ -789,7 +789,7 @@ export default function App() {
             <span className="sq-patch">{active!.patch}</span>
             <span>
               <b>
-                Mission {MISSIONS.indexOf(active!) + 1}: {active!.title}
+                {missionLabel(active!)}: {active!.title}
               </b>
               <small>🎯 {active!.goalText}</small>
             </span>

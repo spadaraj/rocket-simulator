@@ -1,7 +1,7 @@
 {
   "id": "new-glenn",
   "name": "New Glenn",
-  "description": "Blue Origin's giant: seven BE-4 engines burning methane, two hydrogen engines on top, and a 7 m wide nose with a 20 t satellite inside.",
+  "description": "Blue Origin's giant: seven BE-4 engines burning methane, two hydrogen engines on top, and a 7 m wide nose with a heavy satellite inside.",
   "launchSite": "KSC",
   "stages": [
     {

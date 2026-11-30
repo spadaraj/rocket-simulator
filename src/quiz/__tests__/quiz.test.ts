@@ -4,8 +4,11 @@
 import { describe, expect, it } from 'vitest';
 import { catalog, presets, prizeRockets } from '../../data/catalog';
 import { MISSIONS } from '../../missions/missions';
+import { upNext } from '../../missions/progress';
+import { setMission, setPayloadSlot } from '../../physics/edit';
 import { flyMission } from '../../physics/mission';
-import { PRIZES, newlyWon, won, wonRocketIds } from '../prizes';
+import { PRIZES, newlyWon, unlocked, won, wonRocketIds } from '../prizes';
+import { isBonus, missionLabel, missionLock, nextOpenMission, prizeFor } from '../unlocks';
 import sources from '../sources.json';
 import { QUESTIONS, type Question } from '../questions';
 import { LEVEL_MIX, ROUND, TRIPS, answered, emptyQuiz, finished, pickRound, questionId, quizStars, starsFor, wrongCount, type QuizSave } from '../quiz';
@@ -176,5 +179,64 @@ describe('prizes', () => {
       expect(m.result.failure, r.id).toBeUndefined();
       expect(m.ascent.outcome.orbit!.perigeeAltM, r.id).toBeGreaterThan(150e3);
     }
+  });
+});
+
+describe('bonus missions', () => {
+  const bonus = MISSIONS.filter(isBonus);
+  const streak = (n: number) => QUESTIONS.slice(0, n).reduce((s, q) => answered(s, q, true), emptyQuiz());
+  const stats = { usedSlow: false, chaos: true, saved: false };
+
+  it('there are four, each unlocked by a real prize, and each prize can be won', () => {
+    expect(bonus.map((m) => m.id)).toEqual(['apollo-7', 'soyuz-crew', 'heavy-lift', 'alouette-1']);
+    for (const m of bonus) expect(prizeFor(m), m.id).toBeTruthy();
+    const all: QuizSave = { ...emptyQuiz(), bestStreak: 99, rounds: 9, levels: { easy: Object.fromEntries(TRIPS.map((t) => [t.id, 3])), medium: {}, hard: {} } };
+    for (const m of bonus) expect(missionLock(m, all).locked, m.id).toBe(false);
+  });
+
+  it('are locked at the start, and open as the quiz prizes are won', () => {
+    for (const m of bonus) expect(missionLock(m, emptyQuiz()).locked, m.id).toBe(true);
+    const apollo = bonus.find((m) => m.id === 'apollo-7')!;
+    expect(missionLock(apollo, streak(4))).toMatchObject({ locked: true, have: 4, goal: 5 });
+    expect(missionLock(apollo, streak(5)).locked).toBe(false);
+    const alouette = bonus.find((m) => m.id === 'alouette-1')!;
+    expect(missionLock(alouette, finished(emptyQuiz(), 'canada', 'easy', 8)).locked).toBe(false);
+  });
+
+  it('a grown-up can open everything at once, and undo it', () => {
+    const open = { ...emptyQuiz(), unlockAll: true };
+    for (const m of bonus) expect(missionLock(m, open).locked, m.id).toBe(false);
+    for (const p of PRIZES.filter((x) => x.rocketId)) expect(unlocked(open, p)).toBe(true);
+    expect(wonRocketIds(open).size).toBe(prizeRockets.length);
+    expect(wonRocketIds({ ...open, unlockAll: false }).size).toBe(0);
+  });
+
+  it('are never "Up next", are labelled Bonus, and never lead on from a locked one', () => {
+    const everyMainMission = Object.fromEntries(MISSIONS.filter((m) => !isBonus(m)).map((m) => [m.id, 1]));
+    expect(upNext({ stars: everyMainMission, levels: { easy: {}, medium: {}, hard: {} } })).toBe(-1);
+    expect(bonus.map(missionLabel)).toEqual(['Bonus', 'Bonus', 'Bonus', 'Bonus']);
+    const lastMain = MISSIONS.filter((m) => !isBonus(m)).slice(-1)[0];
+    expect(nextOpenMission(lastMain, emptyQuiz())).toBeUndefined();
+    expect(nextOpenMission(lastMain, streak(5))?.id).toBe('apollo-7');
+  });
+
+  it('each star goal can be earned on top of the known fix', () => {
+    type Spec = ReturnType<(typeof bonus)[0]['solve']>;
+    const high = (km: number) => (s: Spec) => setMission(s, { targetOrbitAltitudeM: km * 1e3 });
+    const same = (s: Spec) => s;
+    // One flight per star: a few stars pull against each other (a higher orbit leaves less push).
+    const flights: Record<string, ((s: Spec) => Spec)[]> = {
+      'apollo-7': [high(260), same],
+      'soyuz-crew': [high(300), same],
+      'heavy-lift': [high(600), same],
+      'alouette-1': [(s) => high(1100)(setPayloadSlot(s, 'fairing', 'fairing-5m')), high(1100)],
+    };
+    for (const m of bonus)
+      m.stars.forEach((g, k) => {
+        const spec = flights[m.id][k](m.solve(m.rocket()));
+        const ctx = { m: flyMission(spec, catalog, { faults: m.faults }), spec, stats };
+        expect(m.goal(ctx), `${m.id} goal ${JSON.stringify(ctx.m.result.failure)}`).toBe(true);
+        expect(g.check(ctx), `${m.id} star ${k + 1}: ${g.text}`).toBe(true);
+      });
   });
 });

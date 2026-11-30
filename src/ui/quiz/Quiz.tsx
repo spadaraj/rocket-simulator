@@ -5,11 +5,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { catalog, presets, prizeRockets } from '../../data/catalog';
 import { LEVELS, type Level } from '../../missions/level';
 import { buildVehicle } from '../../physics/vehicle';
-import { PRIZES, newlyWon, won, type Prize } from '../../quiz/prizes';
+import type { Mission } from '../../missions/types';
+import { PRIZES, newlyWon, unlocked, won, type Prize } from '../../quiz/prizes';
+import { missionsFor } from '../../quiz/unlocks';
 import { ROUND, STAR_MARKS, TRIPS, answered, finished, pickRound, quizStars, starsFor, type QuizSave, type Trip } from '../../quiz/quiz';
 import { Did, Roscoe, Scientist } from '../mission/Characters';
 import { Stars } from '../mission/MissionScreens';
 import { RocketThumb } from '../RocketThumb';
+import { Meter } from './Meter';
 import { chime, fanfare, oops } from '../sound';
 import { canSpeak, speak } from '../speech';
 
@@ -31,6 +34,8 @@ interface Props {
   onHome: () => void;
   /** Open a prize rocket in the Sandbox. */
   onFly: (rocketId: string) => void;
+  /** Start a bonus mission. */
+  onMission: (m: Mission) => void;
 }
 
 interface Result {
@@ -39,7 +44,7 @@ interface Result {
   prizes: Prize[];
 }
 
-export function Quiz({ save, onSave, level, onHome, onFly }: Props) {
+export function Quiz({ save, onSave, level, onHome, onFly, onMission }: Props) {
   const [trip, setTrip] = useState<Trip | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   // A new number starts a new round of the same quiz.
@@ -55,6 +60,7 @@ export function Quiz({ save, onSave, level, onHome, onFly }: Props) {
         onAgain={() => (setResult(null), setRoundN((n) => n + 1))}
         onHub={() => (setResult(null), setTrip(null))}
         onFly={onFly}
+        onMission={onMission}
       />
     );
   if (trip)
@@ -69,16 +75,34 @@ export function Quiz({ save, onSave, level, onHome, onFly }: Props) {
         onDone={(right, prizes) => setResult({ trip, right, prizes })}
       />
     );
-  return <Hub save={save} level={level} onHome={onHome} onPlay={setTrip} onFly={onFly} />;
+  return <Hub save={save} onSave={onSave} level={level} onHome={onHome} onPlay={setTrip} onFly={onFly} onMission={onMission} />;
 }
 
 // ---------- the hub ----------
 
-function Hub({ save, level, onHome, onPlay, onFly }: { save: QuizSave; level: Level; onHome: () => void; onPlay: (t: Trip) => void; onFly: (id: string) => void }) {
+function Hub({
+  save,
+  onSave,
+  level,
+  onHome,
+  onPlay,
+  onFly,
+  onMission,
+}: {
+  save: QuizSave;
+  onSave: (s: QuizSave) => void;
+  level: Level;
+  onHome: () => void;
+  onPlay: (t: Trip) => void;
+  onFly: (id: string) => void;
+  onMission: (m: Mission) => void;
+}) {
+  const [asking, setAsking] = useState(false);
   const lv = LEVELS.find((l) => l.id === level)!;
   const vehicles = useVehicles();
-  const rockets = PRIZES.filter((p) => p.kind === 'rocket');
-  const badges = PRIZES.filter((p) => p.kind === 'badge');
+  // A prize card is a rocket, or a badge that opens a bonus mission. The other badges fold away.
+  const prizes = PRIZES.filter((p) => p.kind === 'rocket' || missionsFor(p.id).length > 0);
+  const badges = PRIZES.filter((p) => p.kind === 'badge' && !missionsFor(p.id).length);
   return (
     <div className="sq-screen qz-hub">
       <div className="sq-map-head">
@@ -92,7 +116,7 @@ function Hub({ save, level, onHome, onPlay, onFly }: { save: QuizSave; level: Le
         </span>
       </div>
       <p className="qz-intro">
-        Pick a quiz. Every right answer fires the engines and the rocket climbs. Stars and streaks win <b>new rockets for your Sandbox</b>!
+        Pick a quiz. Every right answer fires the engines and the rocket climbs. Stars and streaks win <b>new rockets and missions</b>!
         {save.streak >= 2 && <b className="qz-streak-note"> 🔥 You are on {save.streak} in a row. Keep it going!</b>}
       </p>
       <div className="sq-tiles">
@@ -107,23 +131,36 @@ function Hub({ save, level, onHome, onPlay, onFly }: { save: QuizSave; level: Le
       </div>
 
       <section className="qz-shelf" aria-label="Prize shelf">
-        <h3>🎁 Prize shelf</h3>
+        <h3>🎁 Prizes</h3>
         <div className="qz-rockets">
-          {rockets.map((p) => {
-            const got = won(save, p);
+          {prizes.map((p) => {
+            const got = unlocked(save, p);
+            const ms = missionsFor(p.id);
             return (
               <div key={p.id} className={`qz-prize ${got ? 'won' : 'locked'}`}>
                 <span className="qz-prize-art">
-                  <RocketThumb vehicle={vehicles[p.rocketId!]} height={120} />
-                  {!got && <span className="qz-lock">🔒</span>}
+                  {p.rocketId ? <RocketThumb vehicle={vehicles[p.rocketId]} height={120} /> : <span className="qz-badge-emoji">{got ? p.emoji : '❔'}</span>}
+                  {!got && p.rocketId && <span className="qz-lock">🔒</span>}
                 </span>
                 <div>
-                  <b>{p.title}</b>
-                  <span>{p.how}</span>
+                  <b>{p.rocketId ? p.title : `${p.title} badge`}</b>
+                  <span>
+                    {p.how}
+                    {ms.length > 0 && ` to open the ${ms.map((m) => m.title).join(', ')} mission`}
+                  </span>
                   {got ? (
-                    <button className="sq-small" onClick={() => onFly(p.rocketId!)}>
-                      🚀 Fly it
-                    </button>
+                    <span className="qz-prize-do">
+                      {ms.map((m) => (
+                        <button key={m.id} className="sq-small" onClick={() => onMission(m)}>
+                          🎯 {m.title}
+                        </button>
+                      ))}
+                      {p.rocketId && (
+                        <button className="sq-small" onClick={() => onFly(p.rocketId!)}>
+                          🚀 Sandbox
+                        </button>
+                      )}
+                    </span>
                   ) : (
                     <Meter have={p.have(save)} goal={p.goal} />
                   )}
@@ -132,32 +169,49 @@ function Hub({ save, level, onHome, onPlay, onFly }: { save: QuizSave; level: Le
             );
           })}
         </div>
-        <ul className="qz-badges">
-          {badges.map((p) => {
-            const got = won(save, p);
-            return (
-              <li key={p.id} className={got ? 'won' : 'locked'}>
-                <span className="qz-badge-emoji">{got ? p.emoji : '❔'}</span>
-                <b>{p.title}</b>
-                <small>{got ? 'Won!' : `${p.how} (${Math.min(p.have(save), p.goal)} of ${p.goal})`}</small>
-              </li>
-            );
-          })}
-        </ul>
+        <details className="qz-badge-box">
+          <summary>
+            🏅 Badges: {badges.filter((p) => won(save, p)).length} of {badges.length}
+          </summary>
+          <ul className="qz-badges">
+            {badges.map((p) => {
+              const got = won(save, p);
+              return (
+                <li key={p.id} className={got ? 'won' : 'locked'}>
+                  <span className="qz-badge-emoji">{got ? p.emoji : '❔'}</span>
+                  <b>{p.title}</b>
+                  <small>{got ? 'Won!' : `${p.how} (${Math.min(p.have(save), p.goal)} of ${p.goal})`}</small>
+                </li>
+              );
+            })}
+          </ul>
+        </details>
       </section>
+      <div className="qz-grownup">
+        {save.unlockAll ? (
+          <span>
+            🔓 A grown-up unlocked every prize.{' '}
+            <button className="qz-link" onClick={() => onSave({ ...save, unlockAll: false })}>
+              Undo
+            </button>
+          </span>
+        ) : asking ? (
+          <span>
+            Unlock every rocket and bonus mission now?{' '}
+            <button className="qz-link" onClick={() => (onSave({ ...save, unlockAll: true }), setAsking(false))}>
+              Yes, unlock all
+            </button>{' '}
+            <button className="qz-link" onClick={() => setAsking(false)}>
+              Cancel
+            </button>
+          </span>
+        ) : (
+          <button className="qz-link" onClick={() => setAsking(true)}>
+            For grown-ups: unlock all prizes
+          </button>
+        )}
+      </div>
     </div>
-  );
-}
-
-function Meter({ have, goal }: { have: number; goal: number }) {
-  const n = Math.min(have, goal);
-  return (
-    <span className="qz-meter" role="img" aria-label={`${n} of ${goal}`}>
-      <span className="qz-meter-bar">
-        <span style={{ width: `${(100 * n) / goal}%` }} />
-      </span>
-      {n} of {goal}
-    </span>
   );
 }
 
@@ -309,6 +363,7 @@ function Round({ trip, save, onSave, level, onQuit, onDone }: RoundProps) {
                 {fresh.map((p) => (
                   <p key={p.id} className="qz-won-line">
                     🎁 You won {p.kind === 'rocket' ? `a new rocket: the ${p.title}` : `a badge: ${p.emoji} ${p.title}`}!
+                    {missionsFor(p.id).length > 0 && ` And a new mission: ${missionsFor(p.id).map((m) => m.title).join(', ')}.`}
                   </p>
                 ))}
               </div>
@@ -334,9 +389,10 @@ interface ResultProps {
   onAgain: () => void;
   onHub: () => void;
   onFly: (rocketId: string) => void;
+  onMission: (m: Mission) => void;
 }
 
-function ResultCard({ result, save, level, onAgain, onHub, onFly }: ResultProps) {
+function ResultCard({ result, save, level, onAgain, onHub, onFly, onMission }: ResultProps) {
   const { trip, right, prizes } = result;
   const stars = starsFor(right);
   const best = save.levels[level][trip.id] ?? 0;
@@ -387,9 +443,14 @@ function ResultCard({ result, save, level, onAgain, onHub, onFly }: ResultProps)
               <small>🎁 You won {p.kind === 'rocket' ? 'a new rocket' : 'a badge'}!</small>
               <b>{p.title}</b>
               <span>{p.how}: done!</span>
+              {missionsFor(p.id).map((m) => (
+                <button key={m.id} className="sq-big primary" onClick={() => onMission(m)}>
+                  🎯 Fly the {m.title} mission
+                </button>
+              ))}
               {p.rocketId && (
-                <button className="sq-big primary" onClick={() => onFly(p.rocketId!)}>
-                  🚀 Fly it in the Sandbox
+                <button className={missionsFor(p.id).length ? 'sq-small' : 'sq-big primary'} onClick={() => onFly(p.rocketId!)}>
+                  🚀 {missionsFor(p.id).length ? 'Try it in the Sandbox' : 'Fly it in the Sandbox'}
                 </button>
               )}
             </div>

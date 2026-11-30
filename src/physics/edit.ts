@@ -322,10 +322,10 @@ export const PAYLOAD_SLOTS: { slot: PayloadSlot; label: string; roscoe: string; 
     roscoe: '📦 Cargo',
     parts: ['satellite-small', 'satellite-heavy', 'moon-base', 'starship-cargo', 'planet-probe', 'mars-orbiter', 'messenger-probe', 'ion-probe', 'sample-probe', 'armored-probe'],
   },
-  { slot: 'service', label: 'Service module', roscoe: '🔋 Service module', parts: ['apollo-sm', 'a139-service-module', 'orion-esm'] },
-  { slot: 'capsule', label: 'Capsule', roscoe: '👩‍🚀 Capsule', parts: ['apollo-cm', 'a139-command-module', 'orion-cm', 'dragon-cargo'] },
-  { slot: 'fairing', label: 'Nose fairing', roscoe: '🥚 Nose cover', parts: ['fairing-5m'] },
-  { slot: 'tower', label: 'Escape tower', roscoe: '🗼 Escape tower', parts: ['apollo-les', 'a139-escape-tower', 'orion-las'] },
+  { slot: 'service', label: 'Service module', roscoe: '🔋 Service module', parts: ['apollo-sm', 'apollo-sm-orbit', 'a139-service-module', 'orion-esm', 'soyuz-service-module'] },
+  { slot: 'capsule', label: 'Capsule', roscoe: '👩‍🚀 Capsule', parts: ['apollo-cm', 'a139-command-module', 'orion-cm', 'dragon-cargo', 'soyuz-descent-module'] },
+  { slot: 'fairing', label: 'Nose fairing', roscoe: '🥚 Nose cover', parts: ['fairing-5m', 'fairing-7m'] },
+  { slot: 'tower', label: 'Escape tower', roscoe: '🗼 Escape tower', parts: ['apollo-les', 'a139-escape-tower', 'orion-las', 'soyuz-escape-tower'] },
   /** Sandbox only: rides on the side of the top stage, like the real Shuttle. */
   { slot: 'orbiter', label: 'Space Shuttle', roscoe: '🛩️ Space Shuttle', parts: ['shuttle-orbiter'] },
 ];

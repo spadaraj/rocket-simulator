@@ -95,9 +95,11 @@ export interface QuizSave {
   rounds: number;
   /** Read questions aloud. */
   voice: boolean;
+  /** A grown-up opened every prize rocket and bonus mission, so a hard question never blocks play. */
+  unlockAll: boolean;
 }
 
-export const emptyQuiz = (): QuizSave => ({ levels: { easy: {}, medium: {}, hard: {} }, streak: 0, bestStreak: 0, mastered: [], rounds: 0, voice: true });
+export const emptyQuiz = (): QuizSave => ({ levels: { easy: {}, medium: {}, hard: {} }, streak: 0, bestStreak: 0, mastered: [], rounds: 0, voice: true, unlockAll: false });
 
 const KEY = 'spaceq-quiz';
 const starMap = (x: unknown): Record<string, number> => (typeof x === 'object' && x ? (x as Record<string, number>) : {});
@@ -113,6 +115,7 @@ export function loadQuiz(): QuizSave {
       mastered: Array.isArray(p.mastered) ? p.mastered.filter((x: unknown) => typeof x === 'string') : [],
       rounds: count(p.rounds),
       voice: p.voice !== false,
+      unlockAll: p.unlockAll === true,
     };
   } catch {
     return emptyQuiz();

@@ -1225,9 +1225,9 @@
       "propellantKg": 4400,
       "ispS": 314
     },
-    "source": "Apollo 7 press kit (1968): the spacecraft weighed about 14.8 t in orbit, because the service module flew part-filled.",
+    "source": "Game what-if: the Apollo service module with a much smaller fuel load, for an Earth-orbit flight. The 14.8 t total for the spacecraft comes from a third-party summary of Apollo 7 and was not checked against NASA documents.",
     "confidence": "estimate",
-    "notes": "The same service module as the Moon flights, with much less propellant on board."
+    "notes": "A made-up lighter load. The real Apollo 7 flew the Block II service module."
   },
   {
     "id": "soyuz-booster",
